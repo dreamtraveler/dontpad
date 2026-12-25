@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dontpad · 共享记事本</title>
+  <link rel="icon" href="/_/logo.svg" type="image/svg+xml">
+  <script src="/_/app.js"></script>
+  <link rel="stylesheet" href="/_/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="Dontpad 首页"><img src="/_/logo.svg" width="38" height="38" alt="">Dontpad</a>
+    <nav class="editor" id="crumbs" aria-label="页面路径"></nav>
+    <div class="actions">
+      <span class="editor" id="status" role="status">正在连接</span>
+      <a class="editor icon-button" id="download" download title="下载本页和子页面 (.zip)" aria-label="下载 ZIP"><svg><use href="/_/icons.svg#download"/></svg></a>
+      <button id="help" title="使用指南"><svg><use href="/_/icons.svg#book"/></svg><span class="home">使用指南</span></button>
+      <i class="divider"></i>
+      <button class="icon-button" id="theme" aria-label="切换深色模式" title="切换深色模式"><svg><use href="/_/icons.svg#moon"/></svg></button>
+      <button class="editor primary" id="copy" title="复制链接"><svg><use href="/_/icons.svg#link"/></svg><span>复制链接</span></button>
+    </div>
+  </header>
+
+  <main class="home">
+    <div class="hero">
+      <img class="sketch" src="/_/notebook.svg" width="360" height="204" alt="">
+      <h1>一个链接，<span>共享笔记</span></h1>
+      <p>输入页面名称，即可创建或打开共享记事本</p>
+      <form id="open" autocomplete="off">
+        <label for="name"><svg><use href="/_/icons.svg#link"/></svg><span id="host"></span></label>
+        <input id="name" aria-label="页面名称" placeholder="输入页面名称" maxlength="512" autocapitalize="off" spellcheck="false" required>
+        <button type="button" class="icon-button" id="random" aria-label="随机生成页面名称" title="随机生成页面名称"><svg><use href="/_/icons.svg#dice"/></svg></button>
+        <button class="primary" type="submit">进入<svg><use href="/_/icons.svg#arrow"/></svg></button>
+      </form>
+      <div class="features">
+        <span><svg><use href="/_/icons.svg#user"/></svg>无需登录</span>
+        <i class="divider"></i>
+        <span><svg><use href="/_/icons.svg#cloud"/></svg>自动保存</span>
+        <i class="divider"></i>
+        <span><svg><use href="/_/icons.svg#markdown"/></svg>Markdown 预览</span>
+      </div>
+    </div>
+  </main>
+
+  <main class="editor" id="workspace">
+    <div class="toolbar">
+      <button id="folders" aria-label="子页面" aria-expanded="false" aria-controls="pages" title="子页面 · 可拖入文件上传"><svg><use href="/_/icons.svg#folder"/></svg><span>子页面</span></button>
+      <i class="divider"></i>
+      <div id="format">
+        <button data-format="heading" aria-label="标题" title="标题"><svg><use href="/_/icons.svg#heading"/></svg></button>
+        <button data-format="bold" aria-label="粗体" title="粗体 (Ctrl+B)"><svg><use href="/_/icons.svg#bold"/></svg></button>
+        <button data-format="italic" aria-label="斜体" title="斜体 (Ctrl+I)"><svg><use href="/_/icons.svg#italic"/></svg></button>
+        <button data-format="list" aria-label="无序列表" title="无序列表"><svg><use href="/_/icons.svg#list"/></svg></button>
+        <button data-format="code" aria-label="代码" title="代码"><svg><use href="/_/icons.svg#code"/></svg></button>
+        <button data-format="link" aria-label="插入链接" title="插入链接"><svg><use href="/_/icons.svg#link"/></svg></button>
+      </div>
+      <div id="modes" role="group" aria-label="显示方式">
+        <button data-mode="edit"><svg><use href="/_/icons.svg#pen"/></svg>编辑</button>
+        <button data-mode="split"><svg><use href="/_/icons.svg#split"/></svg>分栏</button>
+        <button data-mode="preview"><svg><use href="/_/icons.svg#eye"/></svg>预览</button>
+      </div>
+    </div>
+    <div id="conflict" hidden role="alert">
+      <span>其他人已修改此页，自动保存已暂停。</span>
+      <button id="compare">对比版本</button>
+    </div>
+    <div class="panels">
+      <aside id="pages" hidden>
+        <strong>子页面</strong>
+        <form id="new-child">
+          <input id="child" aria-label="子页面名称" placeholder="输入子页面名称" required autocomplete="off" maxlength="128">
+          <button title="新建子页面" aria-label="新建子页面"><svg><use href="/_/icons.svg#plus"/></svg></button>
+        </form>
+        <input id="files" type="file" multiple hidden>
+        <button id="upload" type="button" aria-label="上传文件">
+          <svg><use href="/_/icons.svg#upload"/></svg>
+          <span>拖入文件或点击上传</span>
+          <small>文本 1 MiB 以内 · 附件 32 MiB 以内</small>
+        </button>
+        <div id="upload-status" role="status"></div>
+        <nav id="children" aria-label="子页面"></nav>
+      </aside>
+      <textarea id="text" aria-label="编辑 Markdown" placeholder="在这里输入文字或 Markdown…" spellcheck="false" disabled></textarea>
+      <article id="preview" aria-label="Markdown 预览"></article>
+    </div>
+    <footer><span id="count">0 字符</span><span>Markdown</span></footer>
+  </main>
+  <main id="attachment" hidden>
+    <a id="file-link" class="primary icon-button" download><svg><use href="/_/icons.svg#download"/></svg>下载文件</a>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head">
+      <h2 id="guide-title">使用指南</h2>
+      <button aria-label="关闭" data-close><svg><use href="/_/icons.svg#close"/></svg></button>
+    </div>
+    <h3>创建与分享</h3>
+    <p>输入页面名称，或直接访问 <code>/项目</code>。把链接发给同事，即可共同编辑。任何知道地址的人都能读写，请勿记录敏感信息。</p>
+    <h3>自动保存</h3>
+    <p>停止输入片刻后自动保存，也可按 Ctrl / ⌘ + S。每页最多 1 MiB。清空正文会移除本页，子页面仍保留。</p>
+    <h3>Markdown 预览</h3>
+    <p>用 <code># 标题</code>、<code>**粗体**</code>、<code>- 列表</code> 排版。切换到分栏或预览即可查看效果。手机上可切换编辑和预览。</p>
+    <h3>子页面与下载</h3>
+    <p>用 <code>/项目/会议</code> 创建子页面。把文件拖到“子页面”按钮或侧栏，也可以点选文件。文本可直接编辑和预览，其他文件作为附件仅供下载。<strong>每个附件最大 32 MiB。</strong>同名文件不会覆盖。</p>
+    <p>右键点击附件可复制静态链接。例如，上传到 <code>/项目</code> 的图片可用 <code>![示意图](/uploads/项目/示意图.png)</code> 插入笔记。</p>
+    <p>点击顶部下载图标，或访问 <code>/项目.zip</code>，打包本页、全部子页面及附件。</p>
+  </dialog>
+  <dialog id="versions" aria-labelledby="versions-title">
+    <div class="dialog-head">
+      <h2 id="versions-title">对比版本</h2>
+      <button aria-label="关闭" data-close><svg><use href="/_/icons.svg#close"/></svg></button>
+    </div>
+    <p>请先复制需要保留的内容。选择后，另一份内容会被替换。</p>
+    <div class="versions">
+      <label>我的修改<textarea id="local" readonly></textarea><button id="keep" class="primary">保存我的版本</button></label>
+      <label>对方的修改<textarea id="remote" readonly></textarea><button id="accept">使用对方版本</button></label>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

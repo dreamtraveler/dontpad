@@ -1,0 +1,6 @@
+/.work/
+/dist/
+uploads/
+/dontpad
+/dontpad.exe
+*.db
