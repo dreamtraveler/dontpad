@@ -3,4 +3,7 @@
 uploads/
 /dontpad
 /dontpad.exe
+/dontpad.pid
+/dontpad.lock
+/dontpad.log
 *.db

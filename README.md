@@ -25,6 +25,28 @@ chmod +x dontpad-linux-amd64
 - `-db` 默认为当前工作目录下的 `dontpad.db`。程序在数据库同级创建 `uploads/`。例如 `-db ./data/dontpad.db` 对应 `./data/uploads/`。每次启动应使用同一数据库路径，只运行一个实例。
 - 服务使用 HTTP，无账号、密码和访问权限控制。能访问服务并知道地址的人都可以修改或清空页面。父页可列出子页并打包下载。仅在可信内网开放，避免记录敏感信息。
 
+### Linux 后台启停
+
+将 `daemon.sh` 与 `dontpad-linux-amd64` 放在同一个可写目录中。脚本需要 Bash 和 `flock`（util-linux），也支持从源码构建的 `dontpad`。如果已在前台运行，请先停止该进程。
+
+```sh
+chmod +x daemon.sh dontpad-linux-amd64
+./daemon.sh start
+./daemon.sh status
+./daemon.sh restart
+./daemon.sh stop
+```
+
+脚本默认监听 `:8080`，使用脚本所在目录下的 `data/dontpad.db` 和 `data/uploads/`，与上面的 Linux 示例一致。日志追加到同目录的 `dontpad.log`，可用 `tail -f dontpad.log` 查看。停止或重启前，请先确认页面显示“已同步”。
+
+可用环境变量修改监听地址和数据库路径。使用自定义配置时，`start` 和 `restart` 都要带上相同的配置，或在当前终端先执行 `export`。
+
+```sh
+export DONTPAD_ADDR=127.0.0.1:9090
+export DONTPAD_DB=/srv/dontpad/data/dontpad.db
+./daemon.sh start
+```
+
 ## 使用
 
 - 首页输入名称或点击骰子生成名称。也可以直接打开 `/团队`、`/团队/周会`。首次写入后保存，清空并同步后删除本页正文，保留子页。
