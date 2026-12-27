@@ -4,7 +4,7 @@
 
 ## 内网启动
 
-将对应平台的可执行文件复制到服务器的可写目录，在该目录运行。以下示例适用于 x86-64。
+将对应平台的可执行文件复制到服务器的可写目录，在该目录运行。
 
 **Windows PowerShell**
 
@@ -12,11 +12,20 @@
 .\dontpad.exe -addr :8080 -db .\data\dontpad.db
 ```
 
-**Linux**
+**Linux（x86-64）**
 
 ```sh
 chmod +x dontpad-linux-amd64
 ./dontpad-linux-amd64 -addr :8080 -db ./data/dontpad.db
+```
+
+**macOS**
+
+Apple 芯片使用 `dontpad-darwin-arm64`。Intel Mac 将下面的文件名换成 `dontpad-darwin-amd64`。
+
+```sh
+chmod +x dontpad-darwin-arm64
+./dontpad-darwin-arm64 -addr :8080 -db ./data/dontpad.db
 ```
 
 服务器本机打开 <http://localhost:8080/>。其他设备将 `localhost` 换成服务器的内网 IP，例如 `http://192.168.1.10:8080/团队/周会`。从内网地址打开页面再复制链接，其他设备就能用该地址访问。
@@ -25,19 +34,27 @@ chmod +x dontpad-linux-amd64
 - `-db` 默认为当前工作目录下的 `dontpad.db`。程序在数据库同级创建 `uploads/`。例如 `-db ./data/dontpad.db` 对应 `./data/uploads/`。每次启动应使用同一数据库路径，只运行一个实例。
 - 服务使用 HTTP，无账号、密码和访问权限控制。能访问服务并知道地址的人都可以修改或清空页面。父页可列出子页并打包下载。仅在可信内网开放，避免记录敏感信息。
 
-### Linux 后台启停
+### Linux 和 macOS 后台启停
 
-将 `daemon.sh` 与 `dontpad-linux-amd64` 放在同一个可写目录中。脚本需要 Bash 和 `flock`（util-linux），也支持从源码构建的 `dontpad`。如果已在前台运行，请先停止该进程。
+将 `daemon.sh` 与对应平台的程序放在同一个可写目录中。如果已在前台运行，请先停止该进程。按系统选择一条命令设置执行权限。
+
+| 平台 | 首次运行前执行 |
+| --- | --- |
+| macOS（Apple 芯片） | `chmod +x daemon.sh dontpad-darwin-arm64` |
+| macOS（Intel） | `chmod +x daemon.sh dontpad-darwin-amd64` |
+| Linux（x86-64） | `chmod +x daemon.sh dontpad-linux-amd64` |
+| 本机源码构建 | `chmod +x daemon.sh dontpad` |
+
+脚本自动选择当前平台的可执行文件，也支持从源码构建的 `dontpad`。macOS 可直接在终端运行。Linux 需要 Bash 和 `flock`（util-linux）。
 
 ```sh
-chmod +x daemon.sh dontpad-linux-amd64
 ./daemon.sh start
 ./daemon.sh status
 ./daemon.sh restart
 ./daemon.sh stop
 ```
 
-脚本默认监听 `:8080`，使用脚本所在目录下的 `data/dontpad.db` 和 `data/uploads/`，与上面的 Linux 示例一致。日志追加到同目录的 `dontpad.log`，可用 `tail -f dontpad.log` 查看。停止或重启前，请先确认页面显示“已同步”。
+脚本默认监听 `:8080`，使用脚本所在目录下的 `data/dontpad.db` 和 `data/uploads/`，与上面的前台示例一致。日志追加到同目录的 `dontpad.log`，可用 `tail -f dontpad.log` 查看。停止或重启前，请先确认页面显示“已同步”。
 
 可用环境变量修改监听地址和数据库路径。使用自定义配置时，`start` 和 `restart` 都要带上相同的配置，或在当前终端先执行 `export`。
 

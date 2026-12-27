@@ -1,21 +1,63 @@
 #!/usr/bin/env bash
 set -eu
 umask 077
-cd -- "$(dirname -- "$(readlink -f -- "$0")")"
+unset CDPATH
+
+# Older macOS versions do not have readlink -f.
+script=$0
+while [[ -L $script ]]; do
+    target=$(readlink "$script")
+    [[ $target == /* ]] || target=$(dirname "$script")/$target
+    script=$target
+done
+cd -P -- "$(dirname "$script")"
+
+os=$(uname -s)
+case "$os/$(uname -m)" in
+    Darwin/arm64)  name=dontpad-darwin-arm64 ;;
+    Darwin/x86_64) name=dontpad-darwin-amd64 ;;
+    Linux/x86_64)  name=dontpad-linux-amd64 ;;
+    Linux/aarch64) name=dontpad-linux-arm64 ;;
+    Linux/*)       name=dontpad ;;
+    *) echo "不支持的平台: $os" >&2; exit 1 ;;
+esac
 
 # Serialize commands, including both halves of a restart.
-exec 9>>dontpad.lock
-flock 9
+if [[ $os == Linux ]]; then
+    exec 9>>dontpad.lock
+    flock 9
+elif command -v lockf >/dev/null; then
+    exec 9>>dontpad.lock
+    lockf 9
+else
+    # Older macOS ships shlock, which also recovers stale PID locks.
+    until shlock -p "$$" -f dontpad.lock; do
+        if (( SECONDS >= 15 )); then
+            echo "无法获取 dontpad.lock" >&2
+            exit 1
+        fi
+        sleep 0.1
+    done
+    trap 'rm -f dontpad.lock' EXIT
+fi
 
 running() {
     local exe
     [[ -s dontpad.pid ]] || return 1
     pid=$(<dontpad.pid)
     [[ $pid =~ ^[1-9][0-9]*$ && $pid != 1 ]] || return 1
+    if [[ $os == Darwin ]]; then
+        # Match the absolute path passed to nohup, including spaces.
+        exe=$(ps -ww -p "$pid" -o command=) || return 1
+        case "$exe" in
+            "$PWD/dontpad-darwin-arm64 -addr "*|"$PWD/dontpad-darwin-amd64 -addr "*|"$PWD/dontpad -addr "*) return 0 ;;
+            *) return 1 ;;
+        esac
+    fi
     exe=$(readlink "/proc/$pid/exe") || return 1
     # Linux adds this suffix when the executable was replaced during an upgrade.
     exe=${exe%' (deleted)'}
-    [[ $exe == "$PWD/dontpad-linux-amd64" || $exe == "$PWD/dontpad" ]]
+    [[ $exe == "$PWD/$name" || $exe == "$PWD/dontpad" ]]
 }
 
 start() {
@@ -23,10 +65,10 @@ start() {
         echo "Dontpad 已在运行 (PID $pid)"
         return
     fi
-    local bin=./dontpad-linux-amd64
-    [[ -x $bin ]] || bin=./dontpad
+    local bin="$PWD/$name"
+    [[ -x $bin ]] || bin="$PWD/dontpad"
     if [[ ! -x $bin ]]; then
-        echo "请在 $PWD 放置 dontpad-linux-amd64 或 dontpad，并赋予执行权限" >&2
+        echo "请在 $PWD 放置 $name 或 dontpad，并赋予执行权限" >&2
         return 1
     fi
 
